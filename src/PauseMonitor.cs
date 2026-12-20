@@ -90,7 +90,6 @@ namespace DayneJerWallpapers
         static List<(Rectangle, bool)> VisibleWindows()
         {
             var list = new List<(Rectangle, bool)>();
-            uint me = (uint)Environment.ProcessId;
             Native.EnumWindows((h, _) =>
             {
                 if (!Native.IsWindowVisible(h) || Native.IsIconic(h) || Native.IsCloaked(h)) return true;
@@ -99,10 +98,8 @@ namespace DayneJerWallpapers
                 if ((ex & Native.WS_EX_TOOLWINDOW) != 0) return true;
                 if ((ex & Native.WS_EX_NOACTIVATE) != 0 && (ex & WS_EX_APPWINDOW) == 0) return true;
                 if ((ex & Native.WS_EX_TRANSPARENT) != 0) return true;
-                if ((ex & Native.WS_EX_LAYERED) != 0 && GetLayeredWindowAttributes(h, out _, out byte a, out uint f) && (f & Native.LWA_ALPHA) != 0 && a == 0) return true;
+                if ((ex & Native.WS_EX_LAYERED) != 0 && GetLayeredWindowAttributes(h, out uint colorKey, out byte a, out uint f) && (f & Native.LWA_ALPHA) != 0 && a == 0) return true;
                 if (Ignore.Contains(Native.ClassName(h))) return true;
-                Native.GetWindowThreadProcessId(h, out uint pid);
-                if (pid == me && Native.ClassName(h).StartsWith("WindowsForms", StringComparison.Ordinal) == false) { /* our library window counts like any app */ }
                 if (!Native.GetWindowRect(h, out var r) || r.Width <= 0 || r.Height <= 0) return true;
                 list.Add((Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom), Native.IsZoomed(h)));
                 return true;
