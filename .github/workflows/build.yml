@@ -1,0 +1,60 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Test pause logic
+        run: dotnet run --project tests -c Release
+
+      - name: Build app
+        run: dotnet publish src/DayneJerWallpapers.csproj -c Release -o out/app
+
+      - name: Get mpv (video player)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $rel = gh release view -R shinchiro/mpv-winbuild-cmake --json assets | ConvertFrom-Json
+          $asset = $rel.assets | Where-Object { $_.name -match '^mpv-x86_64-\d{8}-git-[0-9a-f]+\.7z$' } | Select-Object -First 1
+          if (-not $asset) { $rel.assets.name; throw "mpv build not found" }
+          Write-Host "Using $($asset.name)"
+          gh release download -R shinchiro/mpv-winbuild-cmake -p $asset.name -D mpvdl
+          7z x "mpvdl/$($asset.name)" -oout/app/mpv -y | Out-Null
+          Remove-Item out/app/mpv/doc, out/app/mpv/installer, out/app/mpv/updater.bat -Recurse -Force -ErrorAction SilentlyContinue
+          if (-not (Test-Path out/app/mpv/mpv.exe)) { Get-ChildItem -Recurse out/app/mpv; throw "mpv.exe missing" }
+          "mpv: $($asset.name) from https://github.com/shinchiro/mpv-winbuild-cmake (GPL)" | Out-File out/app/mpv/SOURCE.txt
+
+      - name: Package
+        shell: pwsh
+        run: |
+          Copy-Item LICENSE out/app/LICENSE.txt
+          Remove-Item out/app/*.pdb -ErrorAction SilentlyContinue
+          Get-ChildItem out/app | Format-Table Name, Length
+          Compress-Archive -Path out/app/* -DestinationPath DayneJerWallpapers-win-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DayneJerWallpapers-win-x64
+          path: DayneJerWallpapers-win-x64.zip
+
+      - name: Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create ${{ github.ref_name }} DayneJerWallpapers-win-x64.zip --title "DayneJer Wallpapers ${{ github.ref_name }}" --notes "Free live wallpapers for Windows. Unzip anywhere and run DayneJerWallpapers.exe."
