@@ -34,7 +34,7 @@ namespace DayneJerWallpapers
                 .Append("--media-controls=no --hwdec=auto-safe --keepaspect=yes --panscan=1.0 --background=color --background-color=#000000 ")
                 .Append("--wid=").Append(host.Handle.ToInt64()).Append(" --taskbar-progress=no --title=DJWallpaper ")
                 .Append("--msg-level=all=warn --log-file=").Append(Quote(Path.Combine(Paths.Root, "mpv.log"))).Append(' ')
-                .Append("--input-ipc-server=").Append(pipe).Append(' ')
+                .Append(@"--input-ipc-server=\\.\pipe\").Append(pipe).Append(' ')
                 .Append(Quote(file))
                 .ToString();
             try
@@ -58,9 +58,9 @@ namespace DayneJerWallpapers
         }
 
         public Task Load(string file) { File = file; return Send("loadfile", file, "replace"); }
-        public async Task SetPaused(bool pause)
+        public async Task SetPaused(bool pause, bool force = false)
         {
-            if (pause == Paused) return;
+            if (pause == Paused && !force) return;
             Paused = pause;
             await Send("set_property", "pause", pause);
         }

@@ -57,7 +57,18 @@ namespace DayneJerWallpapers
             return list;
         }
 
-        public bool Paused { get => settings.PausedByUser; set { settings.PausedByUser = value; pause.ForcePauseAll = value; settings.Save(); pause.Reset(); StateChanged?.Invoke(); } }
+        public bool Paused
+        {
+            get => settings.PausedByUser;
+            set
+            {
+                Log.I(value ? "User paused all wallpapers" : "User resumed wallpapers");
+                settings.PausedByUser = value; pause.ForcePauseAll = value; settings.Save();
+                // Pause/resume every player straight away, then let the pause monitor take over again.
+                foreach (var slot in slots.Values.ToList()) if (slot.Player.Running) _ = slot.Player.SetPaused(value, force: true);
+                pause.Reset(); StateChanged?.Invoke();
+            }
+        }
 
         public async Task StartAsync()
         {
@@ -165,6 +176,7 @@ namespace DayneJerWallpapers
 
         async void OnPauseChanged(bool[] paused)
         {
+            Log.I("Pause state: " + string.Join(",", paused.Select((p, i) => (i < pauseKeys.Count ? pauseKeys[i] : "?") + "=" + (p ? "paused" : "playing"))));
             for (int i = 0; i < paused.Length && i < pauseKeys.Count; i++)
                 if (slots.TryGetValue(pauseKeys[i], out var slot) && slot.Player.Running)
                     await slot.Player.SetPaused(paused[i]);
