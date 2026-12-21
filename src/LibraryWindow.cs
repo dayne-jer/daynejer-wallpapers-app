@@ -56,6 +56,8 @@ namespace DayneJerWallpapers
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.IsZoomControlEnabled = false;
             core.WebMessageReceived += OnMessage;
+            // "Full screen" on the page: make the window truly full screen (borderless, over the taskbar), and back.
+            core.ContainsFullScreenElementChanged += (_, __) => SetFullScreen(core.ContainsFullScreenElement);
             // Links that leave the site (X, itch.io...) open in the normal browser.
             core.NewWindowRequested += (_, e) => { e.Handled = true; OpenOutside(e.Uri); };
             core.NavigationStarting += (_, e) =>
@@ -135,6 +137,29 @@ namespace DayneJerWallpapers
                     }
                     settings.Save(); manager.SettingsChanged(); SendState();
                     break;
+            }
+        }
+
+        FormBorderStyle fsBorder; FormWindowState fsState; Rectangle fsBounds; bool fsOn;
+        void SetFullScreen(bool on)
+        {
+            if (on == fsOn) return;
+            fsOn = on;
+            if (on)
+            {
+                fsBorder = FormBorderStyle; fsState = WindowState; fsBounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                var screen = Screen.FromControl(this).Bounds;
+                WindowState = FormWindowState.Normal;
+                FormBorderStyle = FormBorderStyle.None;
+                Bounds = screen;
+                TopMost = true;
+            }
+            else
+            {
+                TopMost = false;
+                FormBorderStyle = fsBorder;
+                Bounds = fsBounds;
+                WindowState = fsState;
             }
         }
 
