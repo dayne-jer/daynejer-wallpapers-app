@@ -122,6 +122,10 @@ namespace DayneJerWallpapers
                 case "pause":
                     manager.Paused = m.on;
                     break;
+                case "quit":
+                    Log.I("Quit from the library window");
+                    TrayApp.Current?.Quit();
+                    break;
                 case "clearAll":
                     await manager.ClearAllAsync();
                     SendState();

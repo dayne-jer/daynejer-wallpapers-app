@@ -19,8 +19,12 @@ namespace DayneJerWallpapers
         ToolStripMenuItem pauseItem;
         RegisteredWaitHandle showWait;
 
+        public static TrayApp Current { get; private set; }
+        public void Quit() => MainThread.Post(ExitThread);
+
         public TrayApp(bool startup, EventWaitHandle showEvent)
         {
+            Current = this;
             ui.CreateControl();
             MainThread.Context = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
             manager = new WallpaperManager(settings);
