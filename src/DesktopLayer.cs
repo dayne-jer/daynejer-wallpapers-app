@@ -63,7 +63,7 @@ namespace DayneJerWallpapers
                 Native.SetWindowLong(hwnd, Native.GWL_STYLE, style);
                 Native.SetWindowLong(hwnd, Native.GWL_EXSTYLE, Native.GetWindowLong(hwnd, Native.GWL_EXSTYLE) | Native.WS_EX_LAYERED);
                 Native.SetLayeredWindowAttributes(hwnd, 0, 255, Native.LWA_ALPHA);
-                if (Native.SetParent(hwnd, Progman) == IntPtr.Zero && Native.GetParent(hwnd) != Progman) return false;
+                if (Native.SetParent(hwnd, Progman) == IntPtr.Zero && Native.GetParent(hwnd) != Progman) { Log.W($"SetParent(Progman) failed, error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()}"); return false; }
                 Place(hwnd, bounds);
                 // Just under the icons...
                 Native.SetWindowPos(hwnd, ShellView, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
@@ -73,7 +73,7 @@ namespace DayneJerWallpapers
             {
                 int style = Native.GetWindowLong(hwnd, Native.GWL_STYLE);
                 Native.SetWindowLong(hwnd, Native.GWL_STYLE, (style & ~(Native.WS_POPUP | Native.WS_CAPTION | Native.WS_THICKFRAME)) | Native.WS_CHILD);
-                if (Native.SetParent(hwnd, WorkerW) == IntPtr.Zero && Native.GetParent(hwnd) != WorkerW) return false;
+                if (Native.SetParent(hwnd, WorkerW) == IntPtr.Zero && Native.GetParent(hwnd) != WorkerW) { Log.W($"SetParent(WorkerW) failed, error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()}"); return false; }
                 Place(hwnd, bounds);
             }
             Native.ShowWindow(hwnd, 4 /*SW_SHOWNOACTIVATE*/);
